@@ -729,3 +729,49 @@ window.addEventListener("hashchange", ruta);
 ruta();
 </script>
 </body></html>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDYV_c1WNiAMMakIKSMXwZtyrZhj6nA4fw",
+    authDomain: "menu-dondeada-3933a.firebaseapp.com",
+    projectId: "menu-dondeada-3933a",
+    storageBucket: "menu-dondeada-3933a.firebasestorage.app",
+    messagingSenderId: "968574479671",
+    appId: "1:968574479671:web:cdb716afd9ee51d86b7eb2"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const provider = new GoogleAuthProvider();
+
+  window.loginConGoogle = async () => {
+    try {
+      const result = await signInWithPopup(auth, provider);
+      alert("Bienvenido " + result.user.displayName);
+    } catch (e) {
+      alert("Error: " + e.message);
+    }
+  };
+
+  window.salirCuenta = () => signOut(auth);
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      const el = document.getElementById("nombre-usuario");
+      if (el) el.textContent = "Hola, " + user.displayName;
+    }
+  });
+</script>
+<script>
+  // Esto busca solo el botón de "Tu cuenta"
+  setTimeout(() => {
+    const botones = document.querySelectorAll('button, a');
+    botones.forEach(b => {
+      if (b.textContent.includes('Tu cuenta')) {
+        b.addEventListener('click', () => window.loginConGoogle());
+      }
+    });
+  }, 500);
+</script>
