@@ -469,7 +469,7 @@ ${im ? `<img class="hero" src="${im}" alt="${esc(it.nombre)}">` : ""}
 ${off ? `<span class="agot">Agotado por hoy</span>` : ""}
 <h3>${esc(it.nombre)}</h3><p style="color:var(--muted);margin:6px 0">${esc(it.desc)}</p>
 <div class="price" style="font-size:18px">${precioDesde(it) !== precioBase(it) ? "<small>desde </small>" + plata(precioDesde(it)) + " · " : ""}${plata(precioBase(it))}${it.unidad ? ` <small>${esc(it.unidad)}</small>` : ""}</div>
-${it.modo === "almuerzo" ? `<p class="note" style="font-size:13.5px">¿Solo sopa o solo principio? Elige <b>Ninguna de las anteriores</b> en lo demás y vale ${plata((+it.precioSuelto || 0) + recargoDe(it))}.</p>` : ""}
+${it.modo === "almuerzo" ? `<p class="note" style="font-size:13.5px">¿Solo Caldo/Sopa? Elige <b>Ninguna de las anteriores</b> en lo demás y vale ${plata((+it.precioSuelto || 0) + recargoDe(it))}.</p>` : ""}
 ${recargoDe(it) ? `<p class="sub" style="font-size:13px;margin-top:2px">Precio para llevar: incluye ${plata(recargoDe(it))} de empaque.</p>` : ""}
 ${grupos}
 ${PEDIR && !off ? `<div class="grp"><h4>Comentarios <span>Opcional</span></h4><textarea id="nota" placeholder="Ej. sin ají, bien caliente…"></textarea></div>` : ""}
