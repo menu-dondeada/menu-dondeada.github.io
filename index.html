@@ -765,14 +765,3 @@ ruta();
     }
   });
 </script>
-<script>
-  // Esto busca solo el botón de "Tu cuenta"
-  setTimeout(() => {
-    const botones = document.querySelectorAll('button, a');
-    botones.forEach(b => {
-      if (b.textContent.includes('Tu cuenta')) {
-        b.addEventListener('click', () => window.loginConGoogle());
-      }
-    });
-  }, 500);
-</script>
