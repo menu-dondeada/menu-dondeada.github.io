@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pedidos · Dónde Ada</title><meta name="theme-color" content="#1f3d28">
+<title>Pedidos</title><meta name="theme-color" content="#1f3d28">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png">
 <style>
 :root{--bg:#f4f1ea;--card:#fff;--tx:#23201b;--mut:#6f685c;--line:#e6e0d3;--g:#2f5d3a;--gl:#e3f0e5;--r:#c0392b;--rl:#fbe6e3;--o:#d9822b;--ol:#fdf0dc;--b:#2b6cb0;--bl:#e3eefa}
@@ -18,7 +18,7 @@ main{padding:8px 16px 40px;max-width:720px;margin:auto}
 @keyframes pulso{50%{box-shadow:0 0 0 6px #c0392b30}}
 .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.num{font-weight:800;font-size:20px}.hora{color:var(--mut);font-size:14px;flex:1}
 .tag{border-radius:20px;padding:4px 11px;font-size:13px;font-weight:700}.t-nuevo{background:var(--rl);color:var(--r)}.t-prep{background:var(--ol);color:var(--o)}.t-listo{background:var(--bl);color:var(--b)}.t-ent{background:var(--gl);color:var(--g)}.t-can{background:var(--line);color:var(--mut)}
-.cli{margin:10px 0 2px;font-size:18px;font-weight:700}.cli a,.dir a{color:var(--g);font-weight:600}
+.f{margin:12px 0 0}.f small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700}.f .v{font-size:18px;font-weight:700;word-break:break-word}.f .v a,.dir a{color:var(--g);font-weight:700}.f .s{font-size:15px;font-weight:400}.f .mail{font-size:14px;font-weight:500;color:var(--mut)}
 .ent{display:inline-block;margin:6px 0;padding:3px 10px;border-radius:8px;background:var(--gl);color:var(--g);font-weight:700;font-size:14px}.ent.dom{background:var(--ol);color:var(--o)}
 .dir{margin:4px 0;font-size:15px}.ref{color:var(--mut);font-size:14px}
 ul{list-style:none;padding:0;margin:12px 0;border-top:1px dashed var(--line)}li{padding:9px 0;border-bottom:1px dashed var(--line);display:flex;gap:8px}li .q{font-weight:800;min-width:26px}li .d{flex:1}li .d small{display:block;color:var(--mut)}li .p{white-space:nowrap}
@@ -30,7 +30,7 @@ ul{list-style:none;padding:0;margin:12px 0;border-top:1px dashed var(--line)}li{
 .vacio,.gate{text-align:center;color:var(--mut);padding:60px 20px}.gate button{margin-top:14px;background:var(--g);color:#fff;border:0;border-radius:14px;padding:14px 22px;font:inherit;font-weight:700;font-size:16px}
 .aviso{background:var(--ol);color:var(--o);padding:10px 16px;font-size:14px;text-align:center}
 </style></head><body>
-<header><img src="logo.png" alt="" width="38" height="38" style="border-radius:50%;background:#fbf3e6"><h1>Pedidos · Dónde Ada</h1><button id="sonido" hidden>🔔 Sonido</button><button id="salir" hidden>Salir</button></header>
+<header><img src="logo.png" alt="" width="38" height="38" style="border-radius:50%;background:#fbf3e6"><h1>Pedidos</h1><button id="sonido" hidden>🔔 Sonido</button><button id="salir" hidden>Salir</button></header>
 <div id="aviso" class="aviso" hidden></div>
 <div id="gate" class="gate"><p style="font-size:40px;margin:0">🍴</p><p>Entra con la cuenta de Google del restaurante para ver los pedidos.</p><button id="entrar">Entrar con Google</button><p id="gerr" style="color:var(--r)"></p></div>
 <div id="app" hidden><div class="chips" id="chips"></div><main id="lista"></main></div>
@@ -68,11 +68,11 @@ onAuthStateChanged(auth, u => {
   primera = true;
   unsub = onSnapshot(query(collection(db, "pedidos"), orderBy("creado", "desc"), limit(100)), snap => {
     pedidos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    if (!primera && snap.docChanges().some(c => c.type === "added" && !c.doc.metadata.hasPendingWrites)) { sonar(); document.title = "🔴 Nuevo pedido · Dónde Ada"; }
+    if (!primera && snap.docChanges().some(c => c.type === "added" && !c.doc.metadata.hasPendingWrites)) { sonar(); document.title = "🔴 Nuevo pedido"; }
     primera = false; pintar();
   }, e => { $("#aviso").hidden = false; $("#aviso").textContent = "No se pueden leer los pedidos (" + (e.code || e.message) + "). Revisa las reglas de Firestore."; });
 });
-document.addEventListener("visibilitychange", () => { if (!document.hidden) document.title = "Pedidos · Dónde Ada"; });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) document.title = "Pedidos"; });
 function tel57(c) { const d = String(c || "").replace(/\D/g, ""); return d.length === 10 ? "57" + d : d; }
 function hora(p) { const d = p.creado && p.creado.toDate ? p.creado.toDate() : new Date(); return d.toLocaleString("es-CO", { timeZone: "America/Bogota", weekday: "short", hour: "numeric", minute: "2-digit", hour12: true }); }
 function pintar() {
@@ -93,10 +93,14 @@ function tarjeta(p) {
   const pago = p.pago === "Efectivo" ? `<div class="pago">💵 Efectivo${p.pagaCon ? `<span>Paga con ${plata(p.pagaCon)}</span><span>Devolver: ${plata(p.cambio)}</span>` : `<span>No dijo con cuánto paga</span>`}</div>` : `<div class="pago">📲 ${esc(p.pago)}<span>Confirmar el pago antes de entregar</span></div>`;
   const msgs = { preparando: "ya está en preparación 🍳", listo: dom ? "ya está listo y sale para tu dirección 🛵" : "ya está listo, puedes pasar a recogerlo 🙌", entregado: "fue entregado. ¡Gracias por elegirnos! 💚" };
   const aviso = msgs[p.estado] ? `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${tel57(p.cel)}?text=${encodeURIComponent(`¡Hola ${p.nombre}! 🍴👩‍🍳 Tu pedido #${p.num} ${msgs[p.estado]} Total: ${plata(p.total)}.`)}">💬 Avisar al cliente</a>` : (p.estado === "nuevo" ? `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${tel57(p.cel)}?text=${encodeURIComponent(`¡Hola ${p.nombre}! 🍴👩‍🍳 Recibimos tu pedido #${p.num}. Total: ${plata(p.total)}.`)}">💬 Avisar al cliente</a>` : "");
+  const notas = [p.ref && dom ? `<div>📍 Indicaciones: ${esc(p.ref)}</div>` : "", p.obs ? `<div>💬 ${esc(p.obs)}</div>` : ""].join("");
   return `<article class="card ${p.estado === "nuevo" ? "nuevo" : ""}"><div class="top"><span class="num">#${esc(p.num)}</span><span class="hora">${hora(p)}</span><span class="tag ${cl}">${et}</span></div>
-  <div class="cli">${esc(p.nombre)} · <a href="tel:+${tel57(p.cel)}">${esc(p.cel)}</a></div><span class="ent ${dom ? "dom" : ""}">${dom ? "🛵 Domicilio" : "🏪 Recoge en el local"}</span>${dir}
-  <ul>${items}</ul>${p.obs ? `<div class="obs">💬 ${esc(p.obs)}</div>` : ""}
+  <div class="f"><small>Nombre</small><div class="v">${esc(p.nombre)}</div></div>
+  <div class="f"><small>Celular · WhatsApp</small><div class="v"><a href="tel:+${tel57(p.cel)}">${esc(p.cel)}</a></div></div>
+  <div class="f"><small>${dom ? "Dirección de entrega" : "Entrega"}</small><span class="ent ${dom ? "dom" : ""}">${dom ? "🛵 Domicilio" : "🏪 Recoge en el local"}</span>${dom ? `<div class="v s">${esc(p.dir)}${p.barrio ? ", " + esc(p.barrio) : ""} · <a target="_blank" rel="noopener" href="${esc(p.mapa || "https://maps.google.com/?q=" + encodeURIComponent((p.dir || "") + ", Cali, Colombia"))}">Ver en el mapa</a></div>` : ""}</div>
+  <div class="f"><small>Descripción del pedido</small></div><ul style="margin-top:6px">${items}</ul>${notas ? `<div class="obs">${notas}</div>` : ""}
   <div class="tot"><div><span>Productos</span><span>${plata(p.productos)}</span></div>${dom ? `<div><span>Domicilio</span><span>${plata(p.domicilio)}</span></div>` : ""}<div class="big"><span>Total a cobrar</span><span>${plata(p.total)}</span></div></div>${pago}
+  ${p.email ? `<div class="f"><small>Correo (Gmail)</small><div class="v mail">${esc(p.email)}</div></div>` : ""}
   <div class="acc">${sig ? `<button class="main" data-id="${p.id}" data-a="${sig[0]}">${sig[1]}</button>` : ""}${aviso}${["nuevo", "preparando", "listo"].includes(p.estado) ? `<button class="no" data-id="${p.id}" data-a="cancelado">Cancelar</button>` : ""}</div></article>`;
 }
 async function accion(id, estado) {
