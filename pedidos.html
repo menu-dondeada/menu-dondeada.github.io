@@ -98,10 +98,10 @@ function tarjeta(p) {
   return `<article class="card ${p.estado === "nuevo" ? "nuevo" : ""}"><div class="top"><span class="num">#${esc(p.num)}</span><span class="hora">${hora(p)}</span><span class="tag ${cl}">${et}</span></div>
   <div class="f"><small>Nombre</small><div class="v">${esc(p.nombre)}</div></div>
   <div class="f"><small>Celular</small><div class="v"><a href="tel:+${tel57(p.cel)}">${esc(p.cel)}</a></div></div>
+  ${p.email ? `<div class="f"><small>Correo (Gmail)</small><div class="v mail">${esc(p.email)}</div></div>` : ""}
   <div class="f"><small>${dom ? "Dirección de entrega" : "Entrega"}</small><span class="ent ${dom ? "dom" : ""}">${dom ? "🛵 Domicilio" : "🏪 Recoge en el local"}</span>${dom ? `<div class="v s">${esc(p.dir)}${p.barrio ? ", " + esc(p.barrio) : ""} · <a target="_blank" rel="noopener" href="${esc(p.mapa || "https://maps.google.com/?q=" + encodeURIComponent((p.dir || "") + ", Cali, Colombia"))}">Ver en el mapa</a></div>` : ""}</div>
   <div class="f"><small>Descripción del pedido</small></div><ul style="margin-top:6px">${items}</ul>${notas ? `<div class="obs">${notas}</div>` : ""}
   <div class="tot"><div><span>Productos</span><span>${plata(p.productos)}</span></div>${dom ? `<div><span>Domicilio</span><span>${plata(p.domicilio)}</span></div>` : ""}<div class="big"><span>Total a cobrar</span><span>${plata(p.total)}</span></div></div>${pago}
-  ${p.email ? `<div class="f"><small>Correo (Gmail)</small><div class="v mail">${esc(p.email)}</div></div>` : ""}
   <div class="acc">${sig ? `<button class="main" data-id="${p.id}" data-a="${sig[0]}">${sig[1]}</button>` : ""}${aviso}${["nuevo", "preparando", "listo"].includes(p.estado) ? `<button class="no" data-id="${p.id}" data-a="cancelado">Cancelar</button>` : ""}</div></article>`;
 }
 async function accion(id, estado) {
