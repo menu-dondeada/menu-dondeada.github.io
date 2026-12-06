@@ -451,7 +451,7 @@ ${["Efectivo","Nequi"].map(p => `<label><input type="radio" name="pago" value="$
 ${abierto() ? "" : `<p class="cerrado">En este momento estamos cerrados (${esc(horarioTxt())}). Puedes enviar tu pedido y te respondemos apenas abramos.</p>`}
 <p class="err" id="err" hidden></p>
 </form>
-<div class="foot"><button class="link" type="button" id="atras">Atrás</button><button class="cta green" type="button" id="enviar"><span>Enviar pedido por WhatsApp</span><span>›</span></button></div>`);
+<div class="foot"><button class="link" type="button" id="atras">Atrás</button><button class="cta green" type="button" id="enviar"><span>Enviar pedido</span><span>›</span></button></div>`);
 const gpsOk = () => gps && gps.fee !== null;
 const tarifa = () => { if (gpsOk()) return gps.fee; const b = (N.barrios || []).find(b => b.n === $("#barrio").value); return b ? +b.p || 0 : null; };
 const gpsPintar = () => {
@@ -501,7 +501,8 @@ if (faltan.length) { const er = $("#err"); er.hidden = false; er.textContent = "
 cliente = { nom: g("nom"), cel: g("cel"), ent, dir: g("dir"), bar: g("barrio") === "__fuera" ? "" : g("barrio"), ref: g("ref"), pago };
 try { localStorage.setItem("ada-cliente", JSON.stringify(cliente)); } catch(e) {}
 if (USER && window.fb) window.fb.guardarCliente(USER.uid, { ...cliente, email: USER.email || "", actualizado: new Date().toISOString() }).catch(() => {});
-const L = ["*Nuevo pedido – Dónde Ada*", ""];
+const _d = new Date(), num = String(_d.getDate()).padStart(2, "0") + String(_d.getMonth() + 1).padStart(2, "0") + "-" + String(Math.floor(Date.now() / 1000) % 10000).padStart(4, "0");
+const L = [`*Nuevo pedido #${num} – Dónde Ada*`, ""];
 carrito.forEach(l => {
 L.push(`• ${l.cant} x ${l.nombre} — ${plata(l.unit * l.cant)}`);
 l.sel.forEach(s => L.push(`   ${s.uno ? s.g + ": " : "+ "}${s.n}`));
@@ -514,19 +515,41 @@ L.push(`*Total: ${plata(total() + envio)}*`, "", `*Nombre:* ${cliente.nom}`, `*C
 if (ent === "Domicilio") { L.push(`*Dirección:* ${cliente.dir}${cliente.bar ? ", " + cliente.bar : ""}`); if (cliente.ref) L.push(`*Indicaciones:* ${cliente.ref}`); if (gps) L.push(`*Ubicación:* https://maps.google.com/?q=${gps.lat.toFixed(6)},${gps.lng.toFixed(6)}`); }
 L.push(`*Pago:* ${pago}${pago === "Efectivo" && g("con") ? " (paga con " + g("con") + ")" : ""}`);
 if (g("obs")) L.push(`*Observaciones:* ${g("obs")}`);
-listo(L.join("\n"));
+const tot = total() + envio, conN = +g("con").replace(/\D/g, "") || 0, efe = pago === "Efectivo";
+enviarPedido({ num, estado: "nuevo", nombre: cliente.nom, cel: cliente.cel, entrega: ent, dir: ent === "Domicilio" ? cliente.dir : "", barrio: cliente.bar || "", ref: cliente.ref || "",
+mapa: gps ? `https://maps.google.com/?q=${gps.lat.toFixed(6)},${gps.lng.toFixed(6)}` : "", pago, pagaCon: efe ? conN : 0, cambio: efe && conN > tot ? conN - tot : 0,
+productos: total(), domicilio: envio, total: tot, obs: g("obs"),
+items: carrito.map(l => ({ cant: l.cant, nombre: l.nombre, precio: l.unit * l.cant, sel: l.sel.map(x => (x.uno ? x.g + ": " : "+ ") + x.n), nota: l.nota || "" })) }, L.join("\n"));
 };
 }
-function listo(msg){
+async function enviarPedido(ped, msg) {
+const b = $("#enviar"); b.disabled = true; b.firstElementChild.textContent = "Enviando…";
+try {
+if (!window.fb || !window.fb.crearPedido) throw new Error("sin conexión");
+await Promise.race([window.fb.crearPedido(ped), new Promise((_, no) => setTimeout(() => no(new Error("tarde")), 12000))]);
+} catch (e) { b.disabled = false; b.firstElementChild.textContent = "Enviar pedido"; return listo(msg, ped.num, ped.nombre, plata(ped.total), true); }
+carrito = []; guardarCarrito(); pintarBarra(); pintarMenu("");
+abrir(`<div class="in" style="padding-top:30px;text-align:center"><div style="font-size:46px">🍴</div><h3>¡Pedido enviado!</h3>
+<p class="sub" style="font-size:16px;line-height:1.5">¡Hola ${esc(ped.nombre)}! 🍴👩‍🍳 Recibimos tu pedido <b>#${esc(ped.num)}</b> y ya está en preparación.<br>Total: <b>${plata(ped.total)}</b>${ped.cambio ? `<br>Te devolvemos <b>${plata(ped.cambio)}</b>` : ""}</p>
+<p class="note">Guarda tu número de pedido por si necesitas escribirnos al ${esc(N.telefono)}.</p></div>
+<div class="foot"><button class="cta green" type="button" id="ok"><span>Listo</span><span>›</span></button></div>`);
+$("#ok").onclick = cerrar;
+}
+function listo(msg, num, nom, tot, fallo){
 const url = `https://wa.me/${N.whatsapp}?text=${encodeURIComponent(msg)}`;
 abrir(`<button class="x" type="button" aria-label="Cerrar">×</button>
-<div class="in" style="padding-top:22px"><h3>Tu pedido está listo para enviar</h3>
+<div class="in" style="padding-top:22px">${fallo ? `<p class="cerrado">No pudimos enviar el pedido directamente. Mándalo por WhatsApp con el botón verde.</p>` : ""}<div id="conf" class="cerrado" hidden style="background:var(--green-bg,#e3f4e6);color:var(--green-t,#1b5e20);margin:0 0 14px"></div><h3>Tu pedido está listo para enviar</h3>
 <p class="sub">Toca el botón verde para abrir WhatsApp con el pedido ya escrito y envíalo. Tu pedido queda hecho cuando te respondamos confirmando.</p>
 <div class="pre" id="msg">${esc(msg)}</div>
 <p class="note">¿No se abrió WhatsApp? Copia el mensaje y mándalo al <b>${esc(N.telefono)}</b>. <button class="link" type="button" id="copiar">Copiar mensaje</button></p>
 <p style="margin:14px 0 0"><button class="link" type="button" id="nuevo">Ya lo envié, vaciar el pedido</button></p>
 </div>
 <div class="foot"><a class="cta green" href="${esc(url)}" target="_blank" rel="noopener"><span>Abrir WhatsApp</span><span>›</span></a></div>`);
+$(".foot a.cta").addEventListener("click", () => {
+const c = $("#conf"); c.hidden = false;
+c.textContent = `¡Hola ${nom}! 🍴👩‍🍳 Recibimos tu pedido #${num} y ya está en preparación. Total: ${tot}.`;
+c.scrollIntoView({ block: "nearest" });
+});
 $("#copiar").onclick = async () => {
 try { await navigator.clipboard.writeText(msg); $("#copiar").textContent = "Copiado"; }
 catch(e) { const r = document.createRange(); r.selectNodeContents($("#msg")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $("#copiar").textContent = "Mensaje seleccionado, cópialo"; }
@@ -750,7 +773,7 @@ ruta();
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, onSnapshot, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFirestore, doc, onSnapshot, setDoc, getDoc, addDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const firebaseConfig = {
 apiKey: "AIzaSyDYV_c1WNiAMMakIKSMXwZtyrZhj6nA4fw",
 authDomain: "menu-dondeada-3933a.firebaseapp.com",
@@ -775,6 +798,7 @@ throw e;
 },
 salir: () => signOut(auth),
 guardarMenu: data => setDoc(doc(db, "menu", "actual"), { estado: JSON.stringify(data), actualizado: serverTimestamp(), por: auth.currentUser ? auth.currentUser.email : "" }),
+crearPedido: p => addDoc(collection(db, "pedidos"), { ...p, creado: serverTimestamp() }),
 leerCliente: async uid => { const s = await getDoc(doc(db, "clientes", uid)); return s.exists() ? s.data() : null; },
 guardarCliente: (uid, data) => setDoc(doc(db, "clientes", uid), data, { merge: true })
 };
