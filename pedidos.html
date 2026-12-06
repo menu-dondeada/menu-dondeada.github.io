@@ -30,17 +30,18 @@ ul{list-style:none;padding:0;margin:12px 0;border-top:1px dashed var(--line)}li{
 .vacio,.gate{text-align:center;color:var(--mut);padding:60px 20px}.gate button{margin-top:14px;background:var(--g);color:#fff;border:0;border-radius:14px;padding:14px 22px;font:inherit;font-weight:700;font-size:16px}
 .aviso{background:var(--ol);color:var(--o);padding:10px 16px;font-size:14px;text-align:center}
 </style></head><body>
-<header><img src="logo.png" alt="" width="38" height="38" style="border-radius:50%;background:#fbf3e6"><h1>Pedidos</h1><button id="sonido" hidden>🔔 Sonido</button><button id="salir" hidden>Salir</button></header>
+<header><img src="logo.png" alt="" width="38" height="38" style="border-radius:50%;background:#fbf3e6"><h1>Pedidos</h1></header>
 <div id="aviso" class="aviso" hidden></div>
-<div id="gate" class="gate"><p style="font-size:40px;margin:0">🍴</p><p>Entra con la cuenta de Google del restaurante para ver los pedidos.</p><button id="entrar">Entrar con Google</button><p id="gerr" style="color:var(--r)"></p></div>
+<div id="gate" class="gate"><p style="font-size:40px;margin:0">🍴</p><p>Entra con la cuenta de Google del restaurante para ver los pedidos.</p><button id="entrar">Entrar con Google</button><button id="cambiar" hidden style="background:transparent;color:var(--mut)">Entrar con otra cuenta</button><p id="gerr" style="color:var(--r)"></p></div>
 <div id="app" hidden><div class="chips" id="chips"></div><main id="lista"></main></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, setPersistence, browserLocalPersistence, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, collection, query, orderBy, limit, onSnapshot, updateDoc, doc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const ADMINS = ["restaurante.dondeada@gmail.com"];
 const app = initializeApp({ apiKey:"AIzaSyDYV_c1WNiAMMakIKSMXwZtyrZhj6nA4fw", authDomain:"menu-dondeada-3933a.firebaseapp.com", projectId:"menu-dondeada-3933a", storageBucket:"menu-dondeada-3933a.firebasestorage.app", messagingSenderId:"968574479671", appId:"1:968574479671:web:cdb716afd9ee51d86b7eb2" });
 const auth = getAuth(app), db = getFirestore(app), prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: "select_account" });
+setPersistence(auth, browserLocalPersistence).catch(() => {});
 getRedirectResult(auth).catch(() => {});
 const $ = s => document.querySelector(s);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -48,8 +49,8 @@ const plata = n => "$" + Math.round(n || 0).toLocaleString("es-CO");
 const ESTADOS = { nuevo:["Nuevo","t-nuevo"], preparando:["En preparación","t-prep"], listo:["Listo","t-listo"], entregado:["Entregado","t-ent"], cancelado:["Cancelado","t-can"] };
 let pedidos = [], filtro = "activos", unsub = null, primera = true, audio = null, sonidoOn = true;
 $("#entrar").onclick = async () => { $("#gerr").textContent = ""; sonar(true); try { await signInWithPopup(auth, prov); } catch (e) { if (["auth/popup-blocked","auth/operation-not-supported-in-this-environment"].includes(e.code)) signInWithRedirect(auth, prov); else $("#gerr").textContent = "No se pudo entrar: " + (e.code || e.message); } };
-$("#salir").onclick = () => signOut(auth);
-$("#sonido").onclick = () => { sonidoOn = !sonidoOn; $("#sonido").textContent = sonidoOn ? "🔔 Sonido" : "🔕 Silencio"; sonar(true); };
+$("#cambiar").onclick = () => signOut(auth);
+document.addEventListener("pointerdown", () => sonar(true), { once: true });
 function sonar(prueba) {
   if (!sonidoOn && !prueba) return;
   try {
@@ -62,7 +63,7 @@ function sonar(prueba) {
 onAuthStateChanged(auth, u => {
   if (unsub) { unsub(); unsub = null; }
   const ok = u && u.emailVerified && ADMINS.includes((u.email || "").toLowerCase());
-  $("#gate").hidden = !!ok; $("#app").hidden = !ok; $("#salir").hidden = !u; $("#sonido").hidden = !ok;
+  $("#gate").hidden = !!ok; $("#app").hidden = !ok; $("#cambiar").hidden = !(u && !ok);
   if (u && !ok) { $("#gate").hidden = false; $("#gerr").textContent = "La cuenta " + u.email + " no tiene permiso. Entra con la del restaurante."; }
   if (!ok) return;
   primera = true;
@@ -96,7 +97,7 @@ function tarjeta(p) {
   const notas = [p.ref && dom ? `<div>📍 Indicaciones: ${esc(p.ref)}</div>` : "", p.obs ? `<div>💬 ${esc(p.obs)}</div>` : ""].join("");
   return `<article class="card ${p.estado === "nuevo" ? "nuevo" : ""}"><div class="top"><span class="num">#${esc(p.num)}</span><span class="hora">${hora(p)}</span><span class="tag ${cl}">${et}</span></div>
   <div class="f"><small>Nombre</small><div class="v">${esc(p.nombre)}</div></div>
-  <div class="f"><small>Celular · WhatsApp</small><div class="v"><a href="tel:+${tel57(p.cel)}">${esc(p.cel)}</a></div></div>
+  <div class="f"><small>Celular</small><div class="v"><a href="tel:+${tel57(p.cel)}">${esc(p.cel)}</a></div></div>
   <div class="f"><small>${dom ? "Dirección de entrega" : "Entrega"}</small><span class="ent ${dom ? "dom" : ""}">${dom ? "🛵 Domicilio" : "🏪 Recoge en el local"}</span>${dom ? `<div class="v s">${esc(p.dir)}${p.barrio ? ", " + esc(p.barrio) : ""} · <a target="_blank" rel="noopener" href="${esc(p.mapa || "https://maps.google.com/?q=" + encodeURIComponent((p.dir || "") + ", Cali, Colombia"))}">Ver en el mapa</a></div>` : ""}</div>
   <div class="f"><small>Descripción del pedido</small></div><ul style="margin-top:6px">${items}</ul>${notas ? `<div class="obs">${notas}</div>` : ""}
   <div class="tot"><div><span>Productos</span><span>${plata(p.productos)}</span></div>${dom ? `<div><span>Domicilio</span><span>${plata(p.domicilio)}</span></div>` : ""}<div class="big"><span>Total a cobrar</span><span>${plata(p.total)}</span></div></div>${pago}
