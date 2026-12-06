@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.menu_dondeada.twa",
+        "sha256_cert_fingerprints": ["CB:92:A5:F2:51:69:2E:37:08:2C:92:FD:2F:28:7F:C5:AE:F2:D4:F6:67:C0:77:09:7E:DB:58:27:1D:DB:75:BE"]
+      }
+    }]
