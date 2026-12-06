@@ -530,6 +530,7 @@ try {
 if (!window.fb || !window.fb.crearPedido) throw new Error("sin conexión");
 await Promise.race([window.fb.crearPedido(ped), new Promise((_, no) => setTimeout(() => no(new Error("tarde")), 12000))]);
 } catch (e) { b.disabled = false; b.firstElementChild.textContent = "Enviar pedido"; return listo(msg, ped.num, ped.nombre, plata(ped.total), true); }
+try { fetch("https://ntfy.sh", { method: "POST", body: JSON.stringify({ topic: "pedidos-ada-0e5b70ad9197", title: "🍴 Nuevo pedido #" + ped.num, message: plata(ped.total) + (ped.entrega === "Domicilio" ? " · Domicilio" : " · Recoger"), priority: 5, tags: ["fork_and_knife"], click: location.origin + "/pedidos.html" }), keepalive: true }).catch(() => {}); } catch (e) {}
 carrito = []; guardarCarrito(); pintarBarra(); pintarMenu("");
 abrir(`<div class="in" style="padding-top:30px;text-align:center"><div style="font-size:46px">🍴</div><h3>¡Pedido enviado!</h3>
 <p class="sub" style="font-size:16px;line-height:1.5">¡Hola ${esc(ped.nombre)}! 🍴👩‍🍳 Recibimos tu pedido <b>#${esc(ped.num)}</b> y ya está en preparación.<br>Total: <b>${plata(ped.total)}</b>${ped.cambio ? `<br>Te devolvemos <b>${plata(ped.cambio)}</b>` : ""}</p>
